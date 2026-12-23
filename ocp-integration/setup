@@ -1,0 +1,5 @@
+apply ldap.yaml
+oc adm policy add-scc-to-user anyuid -z default -n ldap-lab
+oc rollout restart deployment/openldap -n ldap-lab
+oc rollout status deployment/openldap -n ldap-lab --timeout=120s
+oc get pods -n ldap-lab
