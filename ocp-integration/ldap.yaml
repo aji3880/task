@@ -47,9 +47,9 @@ spec:
             - name: LDAP_ORGANISATION
               value: "Lab EX380"
             - name: LDAP_DOMAIN
-              value: "lab.local"
+              value: "ldap-lab.$(oc whoami --show-console | sed -n 's/.*\(\.apps\..*\)/\1/p')"
             - name: LDAP_BASE_DN
-              value: "dc=lab,dc=local"
+              value: "oc whoami --show-server | sed -E 's|^https?://api\.|dc=ldap-lab.|; s|:[0-9]+/?$||; s|\.|,dc=|g'"
             - name: LDAP_ADMIN_PASSWORD
               value: "AdminPass123!"
             - name: LDAP_CONFIG_PASSWORD
