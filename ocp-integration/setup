@@ -31,3 +31,34 @@ oc create configmap ldap-ca-config --from-file=ca.crt=/home/server/ldap-certs/ca
 
 oc create secret tls openldap-tls-cert --cert=/home/server/ldap-certs/ldap.crt --key=/home/server/ldap-certs/ldap.key -n ldap-lab --dry-run=client -o yaml | oc apply -f -
 oc create configmap openldap-server-ca --from-file=ca.crt=/home/server/ldap-certs/ca.crt -n ldap-lab --dry-run=client -o yaml | oc apply -f -
+
+
+install oadp using console
+oc project openshift-adp
+
+cat <<EOF | oc apply -f -
+apiVersion: objectbucket.io/v1alpha1
+kind: ObjectBucketClaim
+metadata:
+  name: backup
+  namespace: openshift-adp
+spec:
+  storageClassName: openshift-storage.noobaa.io
+  generateBucketName: backup
+EOF
+oc get obc -n openshift-adp
+
+cat <<EOF > cloud-credentials
+[default]
+aws_access_key_id=${AWS_KEY}
+aws_secret_access_key=${AWS_SECRET}
+EOF
+oc create secret generic cloud-credentials -n openshift-adp --from-file cloud=cloud-credentials
+
+cat <<EOF > cloud-credentials
+[default]
+aws_access_key_id=${AWS_KEY}
+aws_secret_access_key=${AWS_SECRET}
+EOF
+
+oc create secret generic cloud-credentials -n openshift-adp --from-file cloud=cloud-credentials
