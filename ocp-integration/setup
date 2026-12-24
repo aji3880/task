@@ -3,3 +3,31 @@ oc adm policy add-scc-to-user anyuid -z default -n ldap-lab
 oc rollout restart deployment/openldap -n ldap-lab
 oc rollout status deployment/openldap -n ldap-lab --timeout=120s
 oc get pods -n ldap-lab
+
+ mkdir ldap-certs && cd ldap-certs
+ openssl req -x509 -newkey rsa:2048 -nodes -days 365 -keyout ca.key -out ca.crt -subj "/CN=Lab-LDAP-CA"
+ cat <<'EOF' > san.cnf
+[req]
+distinguished_name = req_distinguished_name
+req_extensions = v3_req
+prompt = no
+
+[req_distinguished_name]
+CN = openldap.ldap-lab.svc.cluster.local
+
+[v3_req]
+subjectAltName = @alt_names
+
+[alt_names]
+DNS.1 = openldap.ldap-lab.svc.cluster.local
+DNS.2 = openldap.ldap-lab.svc
+DNS.3 = openldap
+EOF
+
+openssl req -newkey rsa:2048 -nodes -keyout ldap.key -out ldap.csr -config san.cnf
+openssl x509 -req -in ldap.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out ldap.crt -days 365 -extensions v3_req -extfile san.cnf
+oc create secret generic ldap-bind-pass --from-literal=bindPassword='AdminPass123!' -n openshift-config --dry-run=client -o yaml | oc apply -f -
+oc create configmap ldap-ca-config --from-file=ca.crt=/home/server/ldap-certs/ca.crt -n openshift-config --dry-run=client -o yaml | oc apply -f -
+
+oc create secret tls openldap-tls-cert --cert=/home/server/ldap-certs/ldap.crt --key=/home/server/ldap-certs/ldap.key -n ldap-lab --dry-run=client -o yaml | oc apply -f -
+oc create configmap openldap-server-ca --from-file=ca.crt=/home/server/ldap-certs/ca.crt -n ldap-lab --dry-run=client -o yaml | oc apply -f -
