@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-app-deployment
+  labels:
+    app: my-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: my-app
+  template:
+    metadata:
+      labels:
+        app: my-app
+    spec:
+      containers:
+        - name: my-container
+          image: registry.access.redhat.com/ubi9/httpd-24:latest
+          ports:
+            - containerPort: 8080
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000710000
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: httpd-logs
+              mountPath: "/var/log/httpd"
+            - name: httpd-run
+              mountPath: "/run/httpd"
+            - name: httpd-tmp
+              mountPath: "/tmp"
+      volumes:
+        - name: httpd-logs
+          emptyDir: {}
+        - name: httpd-run
+          emptyDir: {}
+        - name: httpd-tmp
+          emptyDir: {}

@@ -100,3 +100,21 @@ EOF
 oc get dpa -n openshift-adp
 oc get deploy,ds -n openshift-adp
 oc get bsl -n openshift-adp -w
+
+oc new-project customer-db
+oc new-app --name=db-app --image=registry.access.redhat.com/ubi9/httpd-24:latest
+oc rollout status deploy/db-app -n customer-db
+
+cat <<EOF | oc apply -f -
+apiVersion: velero.io/v1
+kind: Backup
+metadata:
+  name: backup-db-app
+  namespace: openshift-adp
+spec:
+  includedNamespaces:
+    - customer-db
+EOF
+oc get backup backup-db-app -n openshift-adp -w
+
+oc delete project customer-db
