@@ -14,8 +14,6 @@ spec:
   resources:
     requests:
       storage: 2Gi
-  # Sesuaikan storageClassName jika cluster tidak memiliki default StorageClass
-  # storageClassName: gp3-csi
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -47,9 +45,9 @@ spec:
             - name: LDAP_ORGANISATION
               value: "Lab EX380"
             - name: LDAP_DOMAIN
-              value: "ldap-lab.$(oc whoami --show-console | sed -n 's/.*\(\.apps\..*\)/\1/p')"
+              value: "lab.local"
             - name: LDAP_BASE_DN
-              value: "oc whoami --show-server | sed -E 's|^https?://api\.|dc=ldap-lab.|; s|:[0-9]+/?$||; s|\.|,dc=|g'"
+              value: "dc=lab,dc=local"
             - name: LDAP_ADMIN_PASSWORD
               value: "AdminPass123!"
             - name: LDAP_CONFIG_PASSWORD

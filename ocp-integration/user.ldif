@@ -1,0 +1,17 @@
+dn: ou=people,dc=lab,dc=local
+objectClass: organizationalUnit
+ou: people
+
+dn: uid=akbar-test,ou=people,dc=lab,dc=local
+objectClass: inetOrgPerson
+objectClass: posixAccount
+objectClass: shadowAccount
+cn: Akbar Ganteng
+sn: Lab
+givenName: Akbar
+uid: akbar-test
+uidNumber: 10300
+gidNumber: 10300
+homeDirectory: /home/akbar-test
+mail: akbar-test@lab.local
+userPassword: akbar123

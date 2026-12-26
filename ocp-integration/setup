@@ -25,6 +25,7 @@ DNS.3 = openldap
 EOF
 
 openssl req -newkey rsa:2048 -nodes -keyout ldap.key -out ldap.csr -config san.cnf
+openssl req -newkey rsa:2048 -nodes -keyout ldap.key -out ldap.csr -config san.cnf
 openssl x509 -req -in ldap.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out ldap.crt -days 365 -extensions v3_req -extfile san.cnf
 oc create secret generic ldap-bind-pass --from-literal=bindPassword='AdminPass123!' -n openshift-config --dry-run=client -o yaml | oc apply -f -
 oc create configmap ldap-ca-config --from-file=ca.crt=/home/server/ldap-certs/ca.crt -n openshift-config --dry-run=client -o yaml | oc apply -f -
@@ -32,6 +33,50 @@ oc create configmap ldap-ca-config --from-file=ca.crt=/home/server/ldap-certs/ca
 oc create secret tls openldap-tls-cert --cert=/home/server/ldap-certs/ldap.crt --key=/home/server/ldap-certs/ldap.key -n ldap-lab --dry-run=client -o yaml | oc apply -f -
 oc create configmap openldap-server-ca --from-file=ca.crt=/home/server/ldap-certs/ca.crt -n ldap-lab --dry-run=client -o yaml | oc apply -f -
 
+oc set env deployment/openldap -n ldap-lab LDAP_TLS="true" LDAP_TLS_CRT_FILENAME="tls.crt" LDAP_TLS_KEY_FILENAME="tls.key" LDAP_TLS_CA_CRT_FILENAME="ca.crt"
+
+#apabila error jalanakan
+oc scale deployment/openldap -n ldap-lab --replicas=0
+oc wait --for=delete pod -l app=openldap -n ldap-lab --timeout=120s
+oc delete pod ldap-clean -n ldap-lab --ignore-not-found
+
+cat <<'EOF' | oc apply -f -
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ldap-clean
+  namespace: ldap-lab
+spec:
+  restartPolicy: Never
+  containers:
+    - name: clean
+      image: osixia/openldap:1.5.0
+      command:
+        - sh
+        - -c
+        - |
+          set -e
+          rm -rf /var/lib/ldap/* /var/lib/ldap/.[!.]* /var/lib/ldap/..?* 2>/dev/null || true
+          COUNT=$(ls -A /var/lib/ldap | wc -l)
+          echo "remaining=$COUNT" > /dev/termination-log
+          test "$COUNT" -eq 0
+      volumeMounts:
+        - name: data
+          mountPath: /var/lib/ldap
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: openldap-data
+EOF
+
+oc wait --for=jsonpath='{.status.phase}'=Succeeded pod/ldap-clean -n ldap-lab --timeout=120s
+oc get pod ldap-clean -n ldap-lab -o jsonpath='{.status.containerStatuses[0].state.terminated}'; echo
+oc delete pod ldap-clean -n ldap-lab --ignore-not-found
+
+oc scale deployment/openldap -n ldap-lab --replicas=1
+oc rollout status deployment/openldap -n ldap-lab --timeout=180s
+
+------------------------------
 
 install oadp using console
 oc project openshift-adp
